@@ -2,190 +2,404 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Termius Cloud - Timestamp Edition</title>
-    <script src="https://cdn.jsdelivr.net/npm/appwrite@13.0.0"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1">
+    <title>SOS MODS</title>
+    <script src="https://cdn.jsdelivr.net/npm/appwrite@11.0.0"></script>
     <style>
-        * { box-sizing: border-box; }
-        body { background-color: #000; color: #00ff00; font-family: 'Courier New', monospace; margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        /* --- အရောင်နှင့် Theme အစိတ်အပိုင်းများ (Image အလိုက်) --- */
+        :root {
+            --neon-cyan: #00ffea;
+            --neon-purple: #b026ff;
+            --glass-bg: rgba(20, 20, 30, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff;
+            --text-dim: #8888aa;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
         
-        /* Login */
-        #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-        #pass-input { background: transparent; border: 1px solid #ff00ff; color: #fff; padding: 12px; font-size: 20px; text-align: center; outline: none; width: 250px; margin-top: 20px; }
+        body {
+            background: #050508;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(176, 38, 255, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 90% 80%, rgba(0, 255, 234, 0.15) 0%, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            font-family: 'Consolas', 'Monaco', monospace;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
+        }
 
-        /* Header */
-        header { padding: 15px; border-bottom: 1px solid #1a1a1a; display: none; }
-        .status-line { font-size: 12px; color: #888; display: flex; gap: 15px; margin-top: 5px; }
+        .container {
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* --- Glass Card Style --- */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        /* --- Header --- */
+        .header { text-align: center; margin-bottom: 25px; margin-top: 10px; }
+        .online-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(0, 255, 234, 0.1);
+            border: 1px solid var(--neon-cyan);
+            padding: 6px 14px; border-radius: 50px;
+            font-size: 0.75rem; color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 255, 234, 0.2);
+            margin-bottom: 20px;
+        }
+        .dot { width: 8px; height: 8px; background: currentColor; border-radius: 50%; animation: blink 1.5s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        .logo {
+            font-size: 2.2rem; font-weight: bold; letter-spacing: 2px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 255, 234, 0.3);
+            margin-bottom: 5px;
+        }
+        .dev-name { color: var(--neon-purple); font-size: 0.85rem; font-weight: 500; }
+
+        /* --- Inputs & Buttons --- */
+        textarea {
+            width: 100%; height: 100px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: #fff; padding: 15px;
+            font-family: inherit; font-size: 1rem;
+            resize: none; transition: 0.3s;
+        }
+        textarea:focus { border-color: var(--neon-cyan); box-shadow: 0 0 15px rgba(0, 255, 234, 0.15); }
+
+        .btn-main {
+            width: 100%; padding: 14px; margin-top: 15px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+            border: none; border-radius: 12px;
+            color: #000; font-weight: 800; font-size: 1rem;
+            cursor: pointer; text-transform: uppercase;
+            box-shadow: 0 5px 20px rgba(176, 38, 255, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }        .btn-main:active { transform: scale(0.97); }
+        .btn-main:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        .btn-small {
+            background: transparent; border: none;
+            color: var(--text-dim); cursor: pointer; font-size: 0.8rem;
+            padding: 5px; transition: color 0.2s;
+        }
+        .btn-small:hover { color: #fff; }
+        .btn-delete { color: #ff4d4d; }
+        .btn-edit { color: var(--neon-cyan); }
+
+        /* --- List Style --- */
+        .list-title {
+            font-size: 0.9rem; color: var(--text-dim); margin-bottom: 12px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .note-list { display: flex; flex-direction: column; gap: 12px; }
         
-        main { flex-grow: 1; position: relative; padding: 20px; overflow-y: auto; display: none; }
-        .radar-container { position: absolute; top: 20px; right: 20px; width: 90px; height: 90px; border-radius: 50%; border: 1px solid #3498db; overflow: hidden; opacity: 0.5; }
-        .radar-sweep { position: absolute; width: 100%; height: 100%; background: conic-gradient(from 0deg, transparent 0%, rgba(52, 152, 219, 0.3) 25%, transparent 50%); animation: sweep 3s linear infinite; }
-        @keyframes sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .note-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 12px;
+            transition: 0.3s;
+            animation: slideUp 0.3s ease-out;
+            display: flex; align-items: flex-start; gap: 10px;
+        }
+        .note-item:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); }
+        
+        .note-content {
+            flex: 1;
+            font-size: 0.9rem; color: #ddd;
+            word-break: break-word; white-space: pre-wrap;
+            line-height: 1.4;
+            user-select: text !important; -webkit-user-select: text !important;
+            cursor: text;
+        }
+        .note-meta { font-size: 0.7rem; color: var(--text-dim); margin-top: 4px; }
+        .note-actions { display: flex; gap: 8px; margin-left: auto; margin-top: 2px; }
 
-        /* Terminal Display */
-        #terminal-output { font-size: 14px; line-height: 1.6; }
-        .note-card { border-left: 3px solid #ff00ff; padding: 12px; margin: 15px 0; background: #0a0a0a; border-radius: 0 4px 4px 0; }
-        .note-meta { font-size: 11px; color: #555; display: flex; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #222; padding-bottom: 4px; }
-        .timestamp { color: #8be9fd; }
-        .sys-msg { color: #50fa7b; font-weight: bold; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* Input Area */
-        .input-area { padding: 15px; background: #050505; border-top: 1px solid #1a1a1a; display: none; align-items: center; }
-        .prompt { color: #ff00ff; font-weight: bold; margin-right: 10px; }
-        #command-input { background: transparent; border: none; color: #fff; outline: none; flex-grow: 1; font-family: inherit; font-size: 16px; }
+        /* --- Toast & Utils --- */
+        #toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(50px);
+            background: rgba(20, 20, 30, 0.95); color: #fff;
+            padding: 10px 20px; border-radius: 50px; font-size: 0.8rem;
+            border: 1px solid var(--neon-cyan); box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);            z-index: 1000; pointer-events: none; white-space: nowrap;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        #toast.error { border-color: #ff4d4d; color: #ff8888; }
 
-        /* Modal */
-        #note-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #111; padding: 25px; border: 1px solid #ff00ff; width: 90%; max-width: 450px; z-index: 1000; }
-        textarea { width: 100%; height: 150px; background: #000; color: #fff; border: 1px solid #333; margin: 15px 0; padding: 10px; outline: none; }
-        button { background: #ff00ff; border: none; padding: 10px 20px; color: #000; font-weight: bold; cursor: pointer; }
+        .hidden { display: none !important; }
+        .char-counter { font-size: 0.7rem; color: var(--text-dim); margin-top: 8px; text-align: right; }
     </style>
 </head>
-<body>
+<body oncontextmenu="return false;">
 
-<div id="login-screen">
-    <div style="font-size: 50px;">🛰️</div>
-    <div style="color:#ff00ff; letter-spacing: 2px;">SECURE_LINK_V4</div>
-    <input type="password" id="pass-input" placeholder="ENTER CODE" autofocus>
-</div>
+    <div id="toast"></div>
 
-<header id="main-header">
-    <div style="font-size: 22px; color: #fff;">Cloud Note <span style="color:#ff00ff;">[TIMESTAMP_MODE]</span></div>
-    <div class="status-line">
-        <span>✅ CLOUD_ACTIVE</span>
-        <span>LATENCY: <span id="ping-val">--</span></span>
-        <span>DB: SGP-CLOUD</span>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="online-badge" id="statusBadge"><div class="dot"></div> Online</div>
+            <div class="logo">SOS MODS ✨</div>
+            <div class="dev-name">Developer ကိုမျိုး</div>
+        </div>
+
+        <!-- Login Section -->
+        <div id="loginSection">
+            <div class="glass-card" style="text-align: center;">
+                <input type="text" id="accessID" placeholder="🔑 ACCESS KEY" 
+                       style="width:100%; padding:14px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1); border-radius:12px; color:#fff; font-family:inherit; font-size:1rem; margin-bottom:15px;"
+                       autocomplete="off">
+                <button class="btn-main" id="loginBtn" onclick="login()">
+                    <span>OPEN VAULT</span>
+                </button>
+                <div style="margin-top: 15px;">
+                    <button class="btn-small" onclick="requestID()" style="color:var(--neon-cyan); text-decoration:underline;">Request ID</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Section -->
+        <div id="mainSection" class="hidden">
+            <!-- Note Input Box -->
+            <div class="glass-card">
+                <textarea id="noteInput" placeholder="Write something here..."></textarea>
+                <div class="char-counter"><span id="charCount">0</span> / 2000</div>
+                <button class="btn-main" id="actionBtn" onclick="saveNote()">
+                    <span>💾 SAVE TO LIST</span>
+                </button>
+            </div>
+
+            <!-- Note List -->
+            <div class="list-title">
+                <span>📦 Saved Notes</span>                <span style="font-size:0.75rem; opacity:0.5;">Total: <span id="totalCount">0</span></span>
+            </div>
+            <div id="noteList" class="note-list">
+                <!-- Items will appear here -->
+            </div>
+
+            <button onclick="logout()" class="btn-small" style="margin-top:30px; display:block; margin-left:auto; margin-right:auto; padding:10px 20px; border:1px solid rgba(255,255,255,0.1); border-radius:20px;">[ EXIT ]</button>
+        </div>
     </div>
-</header>
 
-<main id="main-ui">
-    <div class="radar-container"><div class="radar-sweep"></div></div>
-    <div id="terminal-output"></div>
-</main>
+    <script>
+        // --- Appwrite Config ---
+        const SDK_CLIENT = new Appwrite.Client();
+        SDK_CLIENT.setEndpoint('https://sgp.cloud.appwrite.io/v1').setProject('69cd1270003595c47556');
+        const DB = new Appwrite.Databases(SDK_CLIENT);
+        const DB_ID = '69cd12ac001228bd45e9';
+        const COLL_ID = 'cloud';
 
-<div class="input-area" id="main-input-area">
-    <span class="prompt">root@cloud:~#</span>
-    <input type="text" id="command-input" autocomplete="off">
-</div>
+        let CURRENT_USER = "";
+        let EDIT_ID = null;
+        let NOTES_DATA = [];
 
-<div id="note-modal">
-    <div style="color: #ff00ff; font-weight: bold;">[+] INCOMING_DATA_PACKET</div>
-    <textarea id="note-text"></textarea>
-    <div style="text-align: right;">
-        <button onclick="saveNote()">SYNC</button>
-        <button style="background:#444; color:#fff; margin-left:10px;" onclick="closeModal()">ABORT</button>
-    </div>
-</div>
+        // --- UI Helpers ---
+        const toast = (msg, err = false) => {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = err ? 'error show' : 'show';
+            setTimeout(() => t.classList.remove('show'), 2500);
+        };
 
-<script>
-    const { Client, Databases, ID, Query } = Appwrite;
-    const client = new Client().setEndpoint('https://sgp.cloud.appwrite.io/v1').setProject('69cd1270003595c47556');
-    const databases = new Databases(client);
-    const DB_ID = '69cd12ac001228bd45e9', COL_ID = 'cloud';
+        const setBtnLoad = (id, load, text) => {
+            const btn = document.getElementById(id);
+            btn.disabled = load;
+            btn.querySelector('span').textContent = load ? '...' : text;
+        };
 
-    const PASS_KEY = "2026";
-    const passInput = document.getElementById('pass-input');
-    const cmdInput = document.getElementById('command-input');
-    const output = document.getElementById('terminal-output');
-    
-    let loadedNotes = []; // To handle easy delete by index
+        // --- Functions ---
+        async function login() {
+            const id = document.getElementById('accessID').value.trim();
+            if (!id) return toast('Please enter Key', true);
 
-    passInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            if (passInput.value === PASS_KEY) unlock();
-            else { alert("INVALID CODE"); passInput.value = ''; }
-        }
-    });
-
-    function unlock() {
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('main-header').style.display = 'block';
-        document.getElementById('main-ui').style.display = 'block';
-        document.getElementById('main-input-area').style.display = 'flex';
-        cmdInput.focus();
-        printLine("<span class='sys-msg'>✅ CONNECTION_ESTABLISHED</span>");
-        setInterval(() => { document.getElementById('ping-val').innerText = Math.floor(Math.random()*30)+20+"ms"; }, 3000);
-    }
-
-    cmdInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            const val = cmdInput.value.trim();
-            if(val) handleCmd(val);
-            cmdInput.value = '';
-        }
-    });
-
-    function printLine(text) {
-        const div = document.createElement('div');
-        div.innerHTML = text;
-        output.appendChild(div);
-        document.getElementById('main-ui').scrollTop = document.getElementById('main-ui').scrollHeight;
-    }
-
-    async function handleCmd(line) {
-        printLine(`<span style="color:#ff00ff">root@cloud:~#</span> ${line}`);
-        const args = line.split(' ');
-        const cmd = args[0].toLowerCase();
-
-        if (cmd === 'add') {
-            document.getElementById('note-modal').style.display = 'block';
-            document.getElementById('note-text').focus();
-        } 
-        else if (cmd === 'list') {
-            printLine("🔄 Accessing cloud storage...");
+            setBtnLoad('loginBtn', true, 'OPEN VAULT');
             try {
-                const res = await databases.listDocuments(DB_ID, COL_ID, [Query.orderDesc("$createdAt")]);
-                output.innerHTML = '';
-                loadedNotes = res.documents; // Store for delete by index
-                printLine(`<span class='sys-msg'>✅ SUCCESS: Found ${res.total} records.</span>`);
-                
-                res.documents.forEach((doc, i) => {
-                    const date = new Date(doc.$createdAt).toLocaleString();
-                    printLine(`
-                        <div class="note-card">
-                            <div class="note-meta">
-                                <span>ID: [${i + 1}]</span>
-                                <span class="timestamp">${date}</span>
-                            </div>
-                            ${doc.content}
-                        </div>
-                    `);
-                });
-            } catch(e) { printLine("❌ FETCH_ERR: " + e.message); }
-        } 
-        else if (cmd === 'delete') {
-            const index = parseInt(args[1]) - 1;
-            if (isNaN(index) || !loadedNotes[index]) {
-                printLine("❌ ERR: Invalid ID. Use 'list' to see current IDs.");
+                const res = await DB.listDocuments(DB_ID, COLL_ID, [
+                    Appwrite.Query.equal('accessID', id)
+                ]);
+                if (res.documents.length > 0) {
+                    CURRENT_USER = id;
+                    document.getElementById('loginSection').classList.add('hidden');
+                    document.getElementById('mainSection').classList.remove('hidden');                    toast('✅ Login Success');
+                    loadNotes();
+                } else {
+                    toast('❌ Access Denied', true);
+                }
+            } catch (e) {
+                console.error(e);
+                toast('⚠️ Connection Error', true);
+            } finally {
+                setBtnLoad('loginBtn', false, 'OPEN VAULT');
+            }
+        }
+
+        async function loadNotes() {
+            const listEl = document.getElementById('noteList');
+            listEl.innerHTML = '<div style="text-align:center; color:#555; padding:20px;">Loading...</div>';
+            try {
+                const res = await DB.listDocuments(DB_ID, COLL_ID, [
+                    Appwrite.Query.equal('accessID', CURRENT_USER),
+                    Appwrite.Query.equal('status', 'note'),
+                    Appwrite.Query.orderDesc('$createdAt')
+                ]);
+                NOTES_DATA = res.documents;
+                document.getElementById('totalCount').textContent = NOTES_DATA.length;
+                renderList(NOTES_DATA);
+            } catch (e) {
+                console.error(e);
+                listEl.innerHTML = '<div style="text-align:center; color:#ff4d4d; padding:20px;">Failed to load.<br>Check connection.</div>';
+            }
+        }
+
+        function renderList(docs) {
+            const listEl = document.getElementById('noteList');
+            listEl.innerHTML = '';
+            if (docs.length === 0) {
+                listEl.innerHTML = '<div style="text-align:center; color:#444; padding:30px;">No notes yet ✍️</div>';
                 return;
             }
-            const docId = loadedNotes[index].$id;
-            try {
-                await databases.deleteDocument(DB_ID, COL_ID, docId);
-                printLine(`<span class='sys-msg'>✅ SECTOR [${index+1}] PURGED FROM CLOUD.</span>`);
-                handleCmd('list'); // Refresh list
-            } catch(e) { printLine("❌ DELETE_ERR: " + e.message); }
-        }
-        else if (cmd === 'clear') output.innerHTML = '';
-        else if (cmd === 'help') printLine("Commands: add, list, delete [ID], clear");
-    }
+            
+            docs.forEach(doc => {
+                const div = document.createElement('div');
+                div.className = 'note-item';
+                
+                // Safe content handling
+                const contentEl = document.createElement('div');
+                contentEl.className = 'note-content';
+                contentEl.textContent = doc.noteContent;
 
-    async function saveNote() {
-        const content = document.getElementById('note-text').value;
-        if(content) {
-            try {
-                await databases.createDocument(DB_ID, COL_ID, ID.unique(), { content: content });
-                printLine("<span class='sys-msg'>✅ DATA_SYNC_SUCCESSFUL.</span>");
-                handleCmd('list');
-            } catch(e) { printLine("❌ SYNC_ERR: " + e.message); }
-        }
-        closeModal();
-    }
+                const metaEl = document.createElement('div');
+                metaEl.className = 'note-meta';                const date = new Date(doc.$createdAt);
+                metaEl.textContent = `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
 
-    function closeModal() {
-        document.getElementById('note-modal').style.display = 'none';
-        document.getElementById('note-text').value = '';
-        cmdInput.focus();
-    }
-</script>
+                const actionsEl = document.createElement('div');
+                actionsEl.className = 'note-actions';
+                
+                const editBtn = document.createElement('button');
+                editBtn.className = 'btn-small btn-edit';
+                editBtn.innerHTML = '✏️';
+                editBtn.onclick = () => editNote(doc.$id, doc.noteContent);
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'btn-small btn-delete';
+                delBtn.innerHTML = '🗑️';
+                delBtn.onclick = () => deleteNote(doc.$id);
+
+                actionsEl.appendChild(editBtn);
+                actionsEl.appendChild(delBtn);
+
+                div.appendChild(contentEl);
+                div.appendChild(actionsEl);
+                div.appendChild(metaEl); // Meta ကို နောက်ဆုံးထားလိုက်တယ်
+                listEl.appendChild(div);
+            });
+        }
+
+        async function saveNote() {
+            const input = document.getElementById('noteInput');
+            const val = input.value.trim();
+            if (!val) return toast('Empty content', true);
+
+            setBtnLoad('actionBtn', true, '💾 SAVE TO LIST');
+            try {
+                if (EDIT_ID) {
+                    await DB.updateDocument(DB_ID, COLL_ID, EDIT_ID, { noteContent: val });
+                    toast('✅ Updated');
+                    EDIT_ID = null;
+                    document.getElementById('actionBtn').querySelector('span').textContent = '💾 SAVE TO LIST';
+                } else {
+                    await DB.createDocument(DB_ID, COLL_ID, 'unique()', { 
+                        accessID: CURRENT_USER, 
+                        noteContent: val, 
+                        status: 'note' 
+                    });
+                    toast('✅ Saved');
+                }
+                input.value = '';
+                document.getElementById('charCount').textContent = '0';
+                loadNotes();
+            } catch (e) {                console.error(e);
+                toast('Save Failed', true);
+            } finally {
+                setBtnLoad('actionBtn', false, '💾 SAVE TO LIST');
+            }
+        }
+
+        function editNote(id, content) {
+            EDIT_ID = id;
+            document.getElementById('noteInput').value = content;
+            document.getElementById('noteInput').focus();
+            document.getElementById('charCount').textContent = content.length;
+            document.getElementById('actionBtn').querySelector('span').textContent = '🔄 UPDATE NOTE';
+            document.getElementById('noteInput').scrollIntoView({behavior:'smooth'});
+            toast('Editing...', false);
+        }
+
+        async function deleteNote(id) {
+            if(!confirm('Delete this note?')) return;
+            try {
+                await DB.deleteDocument(DB_ID, COLL_ID, id);
+                toast('🗑️ Deleted');
+                loadNotes();
+            } catch(e) {
+                toast('Delete Failed', true);
+            }
+        }
+
+        async function requestID() {
+            const name = prompt('Name:');
+            const device = prompt('Device:');
+            if(!name || !device) return;
+            try {
+                await DB.createDocument(DB_ID, COLL_ID, 'unique()', {
+                    userName: name, deviceModel: device, status: 'pending'
+                });
+                toast('✅ Sent request');
+            } catch(e) {
+                toast('Request failed', true);
+            }
+        }
+
+        function logout() {
+            CURRENT_USER = "";
+            EDIT_ID = null;
+            document.getElementById('mainSection').classList.add('hidden');
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('accessID').value = '';
+            document.getElementById('noteInput').value = '';
+        }
+        // --- Events ---
+        document.getElementById('noteInput').addEventListener('input', function() {
+            document.getElementById('charCount').textContent = this.value.length;
+        });
+        document.getElementById('accessID').addEventListener('keypress', e => { if(e.key==='Enter') login(); });
+
+        // Network Status
+        window.addEventListener('online', () => document.getElementById('statusBadge').innerHTML = '<div class="dot"></div> Online');
+        window.addEventListener('offline', () => document.getElementById('statusBadge').innerHTML = '<div class="dot"></div> Offline');
+    </script>
 </body>
 </html>
