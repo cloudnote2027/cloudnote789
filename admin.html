@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SOS MODS - Master Admin</title>
+    <script src="https://cdn.jsdelivr.net/npm/appwrite@11.0.0"></script>
+    <style>
+        :root { 
+            --neon: #00ffcc; 
+            --neon-glow: rgba(0, 255, 204, 0.4);
+            --danger: #ff4d6d; 
+            --danger-glow: rgba(255, 77, 109, 0.3);
+            --success: #00ff88;
+            --bg: #050508; 
+            --card: #0f0f15; 
+            --border: #222;
+            --text: #fff; 
+            --text-dim: #888;
+            --gradient: linear-gradient(135deg, #00ffcc 0%, #7b2cff 100%);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            background: var(--bg); 
+            color: var(--text); 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at 20% 80%, rgba(123,44,255,0.15) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 20%, rgba(0,255,204,0.1) 0%, transparent 50%);
+            pointer-events: none; z-index: -1; animation: pulse 10s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+        #toast {
+            position: fixed; bottom: 25px; right: 25px;
+            background: var(--card); border-left: 4px solid var(--neon);
+            padding: 14px 20px; border-radius: 10px;
+            box-shadow: 0 5px 30px rgba(0,0,0,0.5), 0 0 20px var(--neon-glow);
+            z-index: 2000; transform: translateX(150px); transition: transform 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+            display: flex; align-items: center; gap: 10px; max-width: 350px;
+        }
+        #toast.show { transform: translateX(0); }
+        #toast.error { border-left-color: var(--danger); box-shadow: 0 5px 30px rgba(0,0,0,0.5), 0 0 20px var(--danger-glow); }
+        #toast.success { border-left-color: var(--success); }
+        .toast-icon { font-size: 1.2rem; }
+        .nav { 
+            padding: 15px 30px; background: rgba(10,10,15,0.95); 
+            border-bottom: 1px solid var(--border); backdrop-filter: blur(10px);
+            display: flex; justify-content: space-between; align-items: center; 
+            position: sticky; top: 0; z-index: 1000;
+        }
+        .logo { color: var(--neon); font-weight: 800; font-size: 1.3rem; letter-spacing: 2px; text-shadow: 0 0 15px var(--neon-glow); }
+        
+        .status-badge { 
+            font-size: 0.75rem; padding: 6px 14px; border-radius: 50px; 
+            border: 1px solid #333; display: flex; align-items: center; gap: 6px;
+            background: rgba(0,255,204,0.05);
+        }
+        .status-badge.online { color: var(--neon); border-color: var(--neon); box-shadow: 0 0 12px var(--neon-glow); }
+        .status-badge.offline { color: var(--danger); border-color: var(--danger); }
+        .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: blink 1.5s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        .btn { 
+            padding: 9px 18px; border-radius: 8px; cursor: pointer; 
+            font-weight: 600; font-size: 0.8rem; text-transform: uppercase; 
+            transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; border: none;
+        }
+        .btn-refresh { background: var(--gradient); color: #000; }
+        .btn-refresh:hover { box-shadow: 0 0 20px var(--neon-glow); transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .container { padding: 25px 30px; max-width: 1200px; margin: auto; }
+        .section-title { 
+            color: var(--neon); border-left: 4px solid var(--neon); 
+            padding-left: 16px; margin: 35px 0 20px 0; 
+            text-transform: uppercase; letter-spacing: 1px; font-size: 1.1rem;
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+        .card { 
+            background: var(--card); padding: 20px; border-radius: 12px; 
+            border: 1px solid var(--border); transition: 0.25s;
+        }
+        .card:hover { border-color: var(--neon); box-shadow: 0 0 25px rgba(0,255,204,0.1); }
+        .card-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px; }
+        .card-title { font-weight: 600; color: #fff; }
+        .card-time { font-size: 0.7rem; color: var(--text-dim); }
+        
+        .label { color: var(--text-dim); font-size: 0.75rem; display: block; margin-top: 10px; }
+        .val { color: #eee; font-weight: 500; margin: 4px 0; display: block; word-break: break-all; }
+        .val-id { color: var(--neon); font-family: monospace; background: rgba(0,255,204,0.08); padding: 4px 8px; border-radius: 4px; }
+        .btn-group { display: flex; gap: 10px; margin-top: 12px; }
+        
+        .btn-approve { 
+            flex: 1; background: transparent; border: 1px solid var(--success); color: var(--success); 
+            padding: 10px; border-radius: 8px; cursor: pointer; 
+            font-weight: 600; font-size: 0.8rem;
+            transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-approve:hover { background: var(--success); color: #000; box-shadow: 0 0 15px rgba(0,255,136,0.4); }
+        
+        .btn-reject { 
+            flex: 1; background: transparent; border: 1px solid var(--danger); color: var(--danger); 
+            padding: 10px; border-radius: 8px; cursor: pointer; 
+            font-weight: 600; font-size: 0.8rem;
+            transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-reject:hover { background: var(--danger); color: #fff; box-shadow: 0 0 15px var(--danger-glow); }
+
+        .table-container { background: var(--card); border-radius: 12px; border: 1px solid var(--border); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+        th { background: rgba(255,255,255,0.03); color: var(--neon); padding: 16px; border-bottom: 1px solid var(--border); font-weight: 600; }
+        td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.05); color: #ccc; }
+        tr:hover { background: rgba(0,255,204,0.03); }
+        
+        .action-btns { display: flex; gap: 8px; }
+        .btn-copy { background: rgba(0,255,204,0.1); color: var(--neon); border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.75rem; transition: 0.2s; }
+        .btn-copy:hover { background: var(--neon); color: #000; }
+        .btn-del { background: rgba(255,77,109,0.1); color: var(--danger); border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.75rem; transition: 0.2s; }
+        .btn-del:hover { background: var(--danger); color: #fff; }
+
+        .spinner { 
+            width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); 
+            border-top-color: currentColor; border-radius: 50%; 
+            animation: spin 0.7s linear infinite; display: none; 
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .btn.loading .btn-text { display: none; }
+        .btn.loading .spinner { display: inline-block; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.75); backdrop-filter: blur(5px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 3000; padding: 20px;
+        }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.2s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .modal {
+            background: var(--card); border: 1px solid var(--border);            border-radius: 16px; padding: 25px; max-width: 380px; width: 100%;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.6);
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .modal-title { font-size: 1.2rem; margin-bottom: 10px; font-weight: 600; color: #fff; }
+        .modal-text { color: var(--text-dim); margin-bottom: 25px; font-size: 0.95rem; line-height: 1.5; }
+        .modal-actions { display: flex; gap: 12px; }
+        .modal-actions .btn { flex: 1; padding: 12px; font-size: 0.85rem; justify-content: center; }
+        .btn-cancel { background: rgba(255,255,255,0.05); color: #fff; border: 1px solid var(--border); }
+        .btn-cancel:hover { border-color: #fff; }
+        .btn-confirm { background: var(--danger); color: #fff; }
+        .btn-confirm:hover { filter: brightness(1.1); }
+
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: var(--card); padding: 15px; border-radius: 10px; border: 1px solid var(--border); text-align: center; }
+        .stat-num { font-size: 1.8rem; font-weight: 700; color: var(--neon); }
+        .stat-label { font-size: 0.75rem; color: var(--text-dim); margin-top: 4px; }
+
+        @media (max-width: 768px) {
+            .nav { padding: 12px 15px; flex-wrap: wrap; gap: 10px; }
+            .container { padding: 15px; }
+            table { font-size: 0.85rem; }
+            th, td { padding: 12px 10px; }
+            .action-btns { flex-direction: column; }
+            .btn-group { flex-direction: column; }
+        }
+
+        .hidden { display: none !important; }
+        .text-center { text-align: center; }
+        .text-dim { color: var(--text-dim); }
+        .empty-state { padding: 40px; text-align: center; color: var(--text-dim); }
+        .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; opacity: 0.4; }
+    </style>
+</head>
+<body>
+
+    <div id="toast">
+        <span class="toast-icon">✓</span>
+        <span id="toastMsg">Message</span>
+    </div>
+
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <div class="modal-title" id="modalTitle">Confirm Action</div>
+            <div class="modal-text" id="modalText">Are you sure?</div>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-confirm" id="modalConfirm">Confirm</button>            </div>
+        </div>
+    </div>
+
+    <div class="nav">
+        <div class="logo">SOS ADMIN ⚡</div>
+        <div class="status-badge online" id="cloudStatus">
+            <span class="status-dot"></span>
+            <span id="statusText">ONLINE</span>
+        </div>
+        <button class="btn btn-refresh" id="refreshBtn" onclick="fetchAllData()">
+            <span class="btn-text">🔄 REFRESH</span>
+            <span class="spinner"></span>
+        </button>
+    </div>
+
+    <div class="container">
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-num" id="pendingCount">0</div>
+                <div class="stat-label">Pending Requests</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num" id="approvedCount">0</div>
+                <div class="stat-label">Approved Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num" id="totalCount">0</div>
+                <div class="stat-label">Total Records</div>
+            </div>
+        </div>
+
+        <h3 class="section-title">📩 Pending ID Requests</h3>
+        <div class="grid" id="requestGrid">
+            <div class="empty-state"><div class="icon">⏳</div>Loading requests...</div>
+        </div>
+
+        <h3 class="section-title">👥 Registered Users</h3>
+        
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>NAME</th>
+                        <th>DEVICE</th>
+                        <th>ACCESS ID</th>
+                        <th>ACTION</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody"></tbody>            </table>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG = {
+            endpoint: 'https://sgp.cloud.appwrite.io/v1',
+            project: '69cd1270003595c47556',
+            dbId: '69cd12ac001228bd45e9',
+            collection: 'cloud'
+        };
+
+        const sdk = new Appwrite.Client();
+        sdk.setEndpoint(CONFIG.endpoint).setProject(CONFIG.project);
+        const databases = new Appwrite.Databases(sdk);
+
+        let state = {
+            pending: [],
+            approved: [],
+            modalCallback: null,
+            isOnline: navigator.onLine
+        };
+
+        function toast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const icon = t.querySelector('.toast-icon');
+            document.getElementById('toastMsg').textContent = msg;
+            t.className = type === 'error' ? 'error show' : 'success show';
+            icon.textContent = type === 'error' ? '✕' : '✓';
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function updateNetwork() {
+            const badge = document.getElementById('cloudStatus');
+            const text = document.getElementById('statusText');
+            if(navigator.onLine) {
+                badge.className = 'status-badge online';
+                text.textContent = 'ONLINE';
+                if(!state.isOnline) { toast('🔄 Reconnected!', 'success'); fetchAllData(); }
+                state.isOnline = true;
+            } else {
+                badge.className = 'status-badge offline';
+                text.textContent = 'OFFLINE';
+                state.isOnline = false;
+                toast('⚠️ You are offline', 'error');
+            }
+        }
+        window.addEventListener('online', updateNetwork);
+        window.addEventListener('offline', updateNetwork);
+        updateNetwork();
+        function setBtnLoading(element, loading) {
+            if(loading) {
+                element.classList.add('loading');
+                element.disabled = true;
+            } else {
+                element.classList.remove('loading');
+                element.disabled = false;
+            }
+        }
+
+        function showModal(title, text, onConfirm) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalText').innerHTML = text;
+            state.modalCallback = onConfirm;
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+            state.modalCallback = null;
+        }
+
+        document.getElementById('modalConfirm').onclick = () => {
+            if(state.modalCallback) state.modalCallback();
+            closeModal();
+        };
+
+        document.getElementById('confirmModal').onclick = (e) => {
+            if(e.target.id === 'confirmModal') closeModal();
+        };
+
+        document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeModal(); });
+
+        async function copyText(text, label = 'ID') {
+            try {
+                await navigator.clipboard.writeText(text);
+                toast(`📋 ${label} copied!`, 'success');
+            } catch {
+                const ta = document.createElement('textarea');
+                ta.value = text; document.body.appendChild(ta);
+                ta.select(); document.execCommand('copy');
+                document.body.removeChild(ta);
+                toast(`📋 ${label} copied!`, 'success');
+            }
+        }
+
+        async function fetchAllData() {
+            setBtnLoading(document.getElementById('refreshBtn'), true);
+            try {                await Promise.all([loadPendingRequests(), loadApprovedUsers()]);
+                updateStats();
+            } catch(e) {
+                console.error('Fetch error:', e);
+                toast('Failed to refresh data', 'error');
+            } finally {
+                setBtnLoading(document.getElementById('refreshBtn'), false);
+            }
+        }
+
+        async function loadPendingRequests() {
+            const grid = document.getElementById('requestGrid');
+            try {
+                const res = await databases.listDocuments(CONFIG.dbId, CONFIG.collection, [
+                    Appwrite.Query.equal('status', 'pending')
+                ]);
+                state.pending = res.documents;
+                
+                if(res.documents.length === 0) {
+                    grid.innerHTML = '<div class="empty-state"><div class="icon">✅</div>No pending requests</div>';
+                    return;
+                }
+                
+                grid.innerHTML = '';
+                res.documents.forEach(doc => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    
+                    const header = document.createElement('div');
+                    header.className = 'card-header';
+                    header.innerHTML = `<span class="card-title">New Request</span><span class="card-time">${new Date(doc.$createdAt).toLocaleString()}</span>`;
+                    
+                    const name = document.createElement('span');
+                    name.className = 'label'; name.textContent = 'NAME';
+                    const nameVal = document.createElement('span');
+                    nameVal.className = 'val'; nameVal.textContent = doc.userName || 'N/A';
+                    
+                    const device = document.createElement('span');
+                    device.className = 'label'; device.textContent = 'DEVICE';
+                    const deviceVal = document.createElement('span');
+                    deviceVal.className = 'val'; deviceVal.textContent = doc.deviceModel || 'N/A';
+                    
+                    const btnGroup = document.createElement('div');
+                    btnGroup.className = 'btn-group';
+                    
+                    const approveBtn = document.createElement('button');
+                    approveBtn.className = 'btn-approve';
+                    approveBtn.innerHTML = '<span class="btn-text">✅ Approve</span><span class="spinner"></span>';
+                    approveBtn.onclick = function() { confirmApprove(doc.$id, doc.userName || 'User'); };
+                                        const rejectBtn = document.createElement('button');
+                    rejectBtn.className = 'btn-reject';
+                    rejectBtn.innerHTML = '<span class="btn-text">❌ Reject</span><span class="spinner"></span>';
+                    rejectBtn.onclick = function() { confirmReject(doc.$id, doc.userName || 'User'); };
+                    
+                    btnGroup.appendChild(approveBtn);
+                    btnGroup.appendChild(rejectBtn);
+                    
+                    card.appendChild(header);
+                    card.appendChild(name); card.appendChild(nameVal);
+                    card.appendChild(device); card.appendChild(deviceVal);
+                    card.appendChild(btnGroup);
+                    grid.appendChild(card);
+                });
+            } catch(e) {
+                console.error('Pending load error:', e);
+                grid.innerHTML = '<div class="empty-state" style="color:var(--danger)">Failed to load requests</div>';
+            }
+        }
+
+        async function loadApprovedUsers() {
+            const tbody = document.getElementById('userTableBody');
+            try {
+                const res = await databases.listDocuments(CONFIG.dbId, CONFIG.collection, [
+                    Appwrite.Query.equal('status', 'approved')
+                ]);
+                state.approved = res.documents;
+                renderUsers(res.documents);
+            } catch(e) {
+                console.error('Users load error:', e);
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Failed to load users</td></tr>';
+            }
+        }
+
+        function renderUsers(docs) {
+            const tbody = document.getElementById('userTableBody');
+            
+            if(docs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No approved users yet</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            docs.forEach(doc => {
+                const tr = document.createElement('tr');
+                
+                const tdName = document.createElement('td');
+                tdName.textContent = doc.userName || 'N/A';
+                
+                const tdDevice = document.createElement('td');                tdDevice.textContent = doc.deviceModel || 'N/A';
+                
+                const tdId = document.createElement('td');
+                const idSpan = document.createElement('span');
+                idSpan.className = 'val-id';
+                idSpan.textContent = doc.accessID || 'N/A';
+                tdId.appendChild(idSpan);
+                
+                const tdAction = document.createElement('td');
+                const actions = document.createElement('div');
+                actions.className = 'action-btns';
+                
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'btn-copy';
+                copyBtn.textContent = '📋 Copy';
+                copyBtn.onclick = () => copyText(doc.accessID, 'Access ID');
+                
+                const delBtn = document.createElement('button');
+                delBtn.className = 'btn-del';
+                delBtn.textContent = '🗑️ Remove';
+                delBtn.onclick = function() { confirmDelete(doc.$id, doc.userName || 'User'); };
+                
+                actions.appendChild(copyBtn);
+                actions.appendChild(delBtn);
+                tdAction.appendChild(actions);
+                
+                tr.appendChild(tdName);
+                tr.appendChild(tdDevice);
+                tr.appendChild(tdId);
+                tr.appendChild(tdAction);
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('pendingCount').textContent = state.pending.length;
+            document.getElementById('approvedCount').textContent = state.approved.length;
+            document.getElementById('totalCount').textContent = state.pending.length + state.approved.length;
+        }
+
+        function confirmApprove(docId, userName) {
+            showModal(
+                'Approve User', 
+                `Generate new Access ID for <strong style="color:var(--neon)">${userName}</strong>?`, 
+                () => approveUser(docId, userName)
+            );
+        }
+
+        async function approveUser(docId, userName) {
+            const newID = "SOS-" + Math.floor(1000 + Math.random() * 9000);            
+            try {
+                await databases.updateDocument(CONFIG.dbId, CONFIG.collection, docId, {
+                    status: 'approved',
+                    accessID: newID
+                });
+                toast(`✅ Approved! ID: ${newID}`, 'success');
+                await copyText(newID, 'New ID');
+                await fetchAllData();
+            } catch(e) {
+                console.error('Approve error:', e);
+                toast('Failed to approve: ' + e.message, 'error');
+            }
+        }
+
+        function confirmReject(docId, userName) {
+            showModal(
+                'Reject Request', 
+                `Reject request from <strong style="color:var(--danger)">${userName}</strong>? This will delete the request.`, 
+                () => rejectRequest(docId)
+            );
+        }
+
+        async function rejectRequest(docId) {
+            try {
+                await databases.deleteDocument(CONFIG.dbId, CONFIG.collection, docId);
+                toast('❌ Request rejected', 'success');
+                await fetchAllData();
+            } catch(e) {
+                console.error('Reject error:', e);
+                toast('Failed to reject: ' + e.message, 'error');
+            }
+        }
+
+        function confirmDelete(docId, userName) {
+            showModal(
+                'Remove User', 
+                `Are you sure you want to remove <strong style="color:var(--danger)">${userName}</strong>? This action cannot be undone.`, 
+                () => deleteUser(docId)
+            );
+        }
+
+        async function deleteUser(docId) {
+            try {
+                await databases.deleteDocument(CONFIG.dbId, CONFIG.collection, docId);
+                toast('🗑️ User removed', 'success');
+                await fetchAllData();
+            } catch(e) {
+                console.error('Delete error:', e);
+                toast('Failed to delete: ' + e.message, 'error');            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchAllData();
+            setInterval(() => { if(state.isOnline) fetchAllData(); }, 120000);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if(e.ctrlKey && e.key === 'r') { e.preventDefault(); fetchAllData(); }
+        });
+    </script>
+</body>
+</html>
