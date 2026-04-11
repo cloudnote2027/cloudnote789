@@ -6,7 +6,6 @@
     <title>SOS MODS</title>
     <script src="https://cdn.jsdelivr.net/npm/appwrite@11.0.0"></script>
     <style>
-        /* --- အရောင်နှင့် Theme အစိတ်အပိုင်းများ (Image အလိုက်) --- */
         :root {
             --neon-cyan: #00ffea;
             --neon-purple: #b026ff;
@@ -16,7 +15,7 @@
             --text-dim: #8888aa;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
         
         body {
             background: #050508;
@@ -31,6 +30,7 @@
             justify-content: center;
             user-select: none;
             -webkit-user-select: none;
+            touch-action: manipulation;
         }
 
         .container {
@@ -41,18 +41,16 @@
             z-index: 1;
         }
 
-        /* --- Glass Card Style --- */
         .glass-card {
             background: var(--glass-bg);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
             border: 1px solid var(--glass-border);
-            border-radius: 18px;            padding: 20px;
-            margin-bottom: 20px;
+            border-radius: 18px;
+            padding: 20px;            margin-bottom: 20px;
             box-shadow: 0 8px 32px rgba(0,0,0,0.4);
         }
 
-        /* --- Header --- */
         .header { text-align: center; margin-bottom: 25px; margin-top: 10px; }
         .online-badge {
             display: inline-flex; align-items: center; gap: 6px;
@@ -75,7 +73,6 @@
         }
         .dev-name { color: var(--neon-purple); font-size: 0.85rem; font-weight: 500; }
 
-        /* --- Inputs & Buttons --- */
         textarea {
             width: 100%; height: 100px;
             background: rgba(0, 0, 0, 0.4);
@@ -96,19 +93,20 @@
             box-shadow: 0 5px 20px rgba(176, 38, 255, 0.3);
             transition: transform 0.2s, box-shadow 0.2s;
             display: flex; align-items: center; justify-content: center; gap: 8px;
-        }        .btn-main:active { transform: scale(0.97); }
+            -webkit-appearance: none;
+        }
+        .btn-main:active { transform: scale(0.97); }
         .btn-main:disabled { opacity: 0.7; cursor: not-allowed; }
-
         .btn-small {
             background: transparent; border: none;
             color: var(--text-dim); cursor: pointer; font-size: 0.8rem;
             padding: 5px; transition: color 0.2s;
+            -webkit-appearance: none;
         }
         .btn-small:hover { color: #fff; }
         .btn-delete { color: #ff4d4d; }
         .btn-edit { color: var(--neon-cyan); }
 
-        /* --- List Style --- */
         .list-title {
             font-size: 0.9rem; color: var(--text-dim); margin-bottom: 12px;
             display: flex; justify-content: space-between; align-items: center;
@@ -139,27 +137,68 @@
 
         @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* --- Toast & Utils --- */
         #toast {
             position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(50px);
             background: rgba(20, 20, 30, 0.95); color: #fff;
             padding: 10px 20px; border-radius: 50px; font-size: 0.8rem;
             border: 1px solid var(--neon-cyan); box-shadow: 0 0 15px rgba(0,0,0,0.5);
-            opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);            z-index: 1000; pointer-events: none; white-space: nowrap;
+            opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000; pointer-events: none; white-space: nowrap;
         }
-        #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-        #toast.error { border-color: #ff4d4d; color: #ff8888; }
+        #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }        #toast.error { border-color: #ff4d4d; color: #ff8888; }
 
         .hidden { display: none !important; }
         .char-counter { font-size: 0.7rem; color: var(--text-dim); margin-top: 8px; text-align: right; }
+
+        /* 📱 Custom Modal for Sketchware */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 2000; padding: 20px;
+        }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.2s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .modal {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: 16px; padding: 20px; width: 100%; max-width: 320px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            animation: slideUp 0.3s ease-out;
+        }
+        .modal-title { font-size: 1.1rem; margin-bottom: 15px; font-weight: 600; color: #fff; text-align: center; }
+        .modal-input {
+            width: 100%; padding: 12px; margin-bottom: 12px;
+            background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border);
+            border-radius: 10px; color: #fff; font-size: 1rem;
+        }
+        .modal-input:focus { border-color: var(--neon-cyan); outline: none; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .modal-btn {
+            flex: 1; padding: 12px; border: none; border-radius: 10px;
+            font-weight: 600; cursor: pointer; font-size: 0.9rem;
+        }
+        .modal-btn.cancel { background: rgba(255,255,255,0.1); color: #fff; }
+        .modal-btn.confirm { background: var(--neon-cyan); color: #000; }
     </style>
 </head>
 <body oncontextmenu="return false;">
 
     <div id="toast"></div>
 
+    <!-- ✅ Custom Modal for Request ID -->
+    <div class="modal-overlay" id="requestModal">
+        <div class="modal">
+            <div class="modal-title">📩 Request New ID</div>
+            <input type="text" class="modal-input" id="reqName" placeholder="Your Name">
+            <input type="text" class="modal-input" id="reqDevice" placeholder="Device Model">
+            <div class="modal-actions">
+                <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+                <button class="modal-btn confirm" onclick="submitRequest()">Send</button>            </div>
+        </div>
+    </div>
+
     <div class="container">
-        <!-- Header -->
         <div class="header">
             <div class="online-badge" id="statusBadge"><div class="dot"></div> Online</div>
             <div class="logo">SOS MODS ✨</div>
@@ -175,15 +214,17 @@
                 <button class="btn-main" id="loginBtn" onclick="login()">
                     <span>OPEN VAULT</span>
                 </button>
+                <!-- ✅ Sketchware အတွက် ပြင်ထားသော Request ID Button -->
                 <div style="margin-top: 15px;">
-                    <button class="btn-small" onclick="requestID()" style="color:var(--neon-cyan); text-decoration:underline;">Request ID</button>
+                    <button class="btn-small" onclick="openRequestModal()" style="color:var(--neon-cyan); text-decoration:underline; -webkit-appearance:none;">
+                        Request ID
+                    </button>
                 </div>
             </div>
         </div>
 
         <!-- Main Section -->
         <div id="mainSection" class="hidden">
-            <!-- Note Input Box -->
             <div class="glass-card">
                 <textarea id="noteInput" placeholder="Write something here..."></textarea>
                 <div class="char-counter"><span id="charCount">0</span> / 2000</div>
@@ -192,21 +233,17 @@
                 </button>
             </div>
 
-            <!-- Note List -->
             <div class="list-title">
-                <span>📦 Saved Notes</span>                <span style="font-size:0.75rem; opacity:0.5;">Total: <span id="totalCount">0</span></span>
+                <span>📦 Saved Notes</span>
+                <span style="font-size:0.75rem; opacity:0.5;">Total: <span id="totalCount">0</span></span>
             </div>
-            <div id="noteList" class="note-list">
-                <!-- Items will appear here -->
-            </div>
+            <div id="noteList" class="note-list"></div>
 
             <button onclick="logout()" class="btn-small" style="margin-top:30px; display:block; margin-left:auto; margin-right:auto; padding:10px 20px; border:1px solid rgba(255,255,255,0.1); border-radius:20px;">[ EXIT ]</button>
         </div>
     </div>
 
-    <script>
-        // --- Appwrite Config ---
-        const SDK_CLIENT = new Appwrite.Client();
+    <script>        const SDK_CLIENT = new Appwrite.Client();
         SDK_CLIENT.setEndpoint('https://sgp.cloud.appwrite.io/v1').setProject('69cd1270003595c47556');
         const DB = new Appwrite.Databases(SDK_CLIENT);
         const DB_ID = '69cd12ac001228bd45e9';
@@ -216,7 +253,6 @@
         let EDIT_ID = null;
         let NOTES_DATA = [];
 
-        // --- UI Helpers ---
         const toast = (msg, err = false) => {
             const t = document.getElementById('toast');
             t.textContent = msg;
@@ -230,7 +266,44 @@
             btn.querySelector('span').textContent = load ? '...' : text;
         };
 
-        // --- Functions ---
+        // ✅ Sketchware အတွက် Modal Functions
+        function openRequestModal() {
+            // Sketchware WebView မှာဆိုရင် Android Interface ကို ခေါ်မယ်
+            if(typeof Android !== 'undefined' && typeof Android.requestID === 'function') {
+                Android.requestID();
+            } else {
+                // Browser မှာဆိုရင် Custom Modal ပြမယ်
+                document.getElementById('requestModal').classList.add('active');
+                document.getElementById('reqName').focus();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('requestModal').classList.remove('active');
+            document.getElementById('reqName').value = '';
+            document.getElementById('reqDevice').value = '';
+        }
+
+        async function submitRequest() {
+            const name = document.getElementById('reqName').value.trim();
+            const device = document.getElementById('reqDevice').value.trim();
+            
+            if(!name || !device) {
+                toast('Please fill all fields', true);
+                return;
+            }
+                        try {
+                await DB.createDocument(DB_ID, COLL_ID, 'unique()', {
+                    userName: name, deviceModel: device, status: 'pending'
+                });
+                toast('✅ Sent request', 'success');
+                closeModal();
+            } catch(e) {
+                console.error(e);
+                toast('Request failed', true);
+            }
+        }
+
         async function login() {
             const id = document.getElementById('accessID').value.trim();
             if (!id) return toast('Please enter Key', true);
@@ -243,7 +316,8 @@
                 if (res.documents.length > 0) {
                     CURRENT_USER = id;
                     document.getElementById('loginSection').classList.add('hidden');
-                    document.getElementById('mainSection').classList.remove('hidden');                    toast('✅ Login Success');
+                    document.getElementById('mainSection').classList.remove('hidden');
+                    toast('✅ Login Success');
                     loadNotes();
                 } else {
                     toast('❌ Access Denied', true);
@@ -267,8 +341,7 @@
                 ]);
                 NOTES_DATA = res.documents;
                 document.getElementById('totalCount').textContent = NOTES_DATA.length;
-                renderList(NOTES_DATA);
-            } catch (e) {
+                renderList(NOTES_DATA);            } catch (e) {
                 console.error(e);
                 listEl.innerHTML = '<div style="text-align:center; color:#ff4d4d; padding:20px;">Failed to load.<br>Check connection.</div>';
             }
@@ -286,13 +359,13 @@
                 const div = document.createElement('div');
                 div.className = 'note-item';
                 
-                // Safe content handling
                 const contentEl = document.createElement('div');
                 contentEl.className = 'note-content';
                 contentEl.textContent = doc.noteContent;
 
                 const metaEl = document.createElement('div');
-                metaEl.className = 'note-meta';                const date = new Date(doc.$createdAt);
+                metaEl.className = 'note-meta';
+                const date = new Date(doc.$createdAt);
                 metaEl.textContent = `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
 
                 const actionsEl = document.createElement('div');
@@ -313,11 +386,10 @@
 
                 div.appendChild(contentEl);
                 div.appendChild(actionsEl);
-                div.appendChild(metaEl); // Meta ကို နောက်ဆုံးထားလိုက်တယ်
+                div.appendChild(metaEl);
                 listEl.appendChild(div);
             });
         }
-
         async function saveNote() {
             const input = document.getElementById('noteInput');
             const val = input.value.trim();
@@ -341,7 +413,8 @@
                 input.value = '';
                 document.getElementById('charCount').textContent = '0';
                 loadNotes();
-            } catch (e) {                console.error(e);
+            } catch (e) {
+                console.error(e);
                 toast('Save Failed', true);
             } finally {
                 setBtnLoad('actionBtn', false, '💾 SAVE TO LIST');
@@ -366,22 +439,7 @@
                 loadNotes();
             } catch(e) {
                 toast('Delete Failed', true);
-            }
-        }
-
-        async function requestID() {
-            const name = prompt('Name:');
-            const device = prompt('Device:');
-            if(!name || !device) return;
-            try {
-                await DB.createDocument(DB_ID, COLL_ID, 'unique()', {
-                    userName: name, deviceModel: device, status: 'pending'
-                });
-                toast('✅ Sent request');
-            } catch(e) {
-                toast('Request failed', true);
-            }
-        }
+            }        }
 
         function logout() {
             CURRENT_USER = "";
@@ -391,15 +449,24 @@
             document.getElementById('accessID').value = '';
             document.getElementById('noteInput').value = '';
         }
+
         // --- Events ---
         document.getElementById('noteInput').addEventListener('input', function() {
             document.getElementById('charCount').textContent = this.value.length;
         });
         document.getElementById('accessID').addEventListener('keypress', e => { if(e.key==='Enter') login(); });
+        
+        // Modal မှာ Enter နှိပ်ရင် Submit
+        document.getElementById('reqDevice')?.addEventListener('keypress', e => { if(e.key==='Enter') submitRequest(); });
 
         // Network Status
         window.addEventListener('online', () => document.getElementById('statusBadge').innerHTML = '<div class="dot"></div> Online');
         window.addEventListener('offline', () => document.getElementById('statusBadge').innerHTML = '<div class="dot"></div> Offline');
+        
+        // Modal အပြင်ဘက်ကို နှိပ်ရင် ပိတ်မယ်
+        document.getElementById('requestModal')?.addEventListener('click', (e) => {
+            if(e.target.id === 'requestModal') closeModal();
+        });
     </script>
 </body>
 </html>
